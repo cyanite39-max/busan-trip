@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#DDECF3">
+<meta name="format-detection" content="telephone=no">
+<title>釜山六天五夜自由行</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2323406B'/%3E%3Cellipse cx='16' cy='16' rx='8' ry='9' fill='%23D9482F'/%3E%3C/svg%3E">
+<!-- 連網時載入思源黑體；離線時自動使用手機內建中文字型 -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
+<script>
+/* ╔══════════════════════════════════════════════════════════════╗
+   ║  資料設定區：更新航班、住宿、行程，只要改這一段               ║
+   ╚══════════════════════════════════════════════════════════════╝
+   ・sample: true  → 畫面顯示「範例」標籤；換成真實資料後改成 false。
+   ・時間一律用 24 小時制的「當地時間」。
+   ・id 是勾選紀錄的代號：修改內容時請保留 id；新增卡片時取一個不重複的 id。
+   ・訂房編號、保單等私人資料不寫在這裡，請直接在網頁上填寫。            */
+const TRIP = {
+  title: '釜山六天五夜自由行',
+  subtitle: '2027/1/18（一）－ 1/23（六）',
+
+  /* 預設匯率：1,000 韓元等於多少新台幣（網頁上可再修改） */
+  rate: 22,
+
+  /* ── 航班 ──
+     dep / arr 結尾的 +08:00 是台灣時間、+09:00 是韓國時間，請保留；飛行時數會自動計算 */
+  flights: [
+    { sample: true, dir: '去程', airline: '示範航空', no: 'EX 101',
+      from: { code: 'TPE', name: '桃園國際機場', terminal: '第一航廈' },
+      to:   { code: 'PUS', name: '金海國際機場', terminal: '國際線航廈' },
+      dep: '2027-01-18T08:15+08:00', arr: '2027-01-18T11:30+09:00' },
+    { sample: true, dir: '回程', airline: '示範航空', no: 'EX 102',
+      from: { code: 'PUS', name: '金海國際機場', terminal: '國際線航廈' },
+      to:   { code: 'TPE', name: '桃園國際機場', terminal: '第一航廈' },
+      dep: '2027-01-23T18:55+09:00', arr: '2027-01-23T20:25+08:00' }
+  ],
+
+  /* ── 住宿 ── map 填韓文名稱，地圖最容易找到 */
+  hotels: {
+    seomyeon: { sample: true, name: '釜山樂天飯店', ko: '롯데호텔 부산', nights: '1/18－1/21，3 晚',
+      address: '釜山廣域市釜山鎮區伽倻大路 772', addressKo: '부산광역시 부산진구 가야대로 772',
+      station: '地鐵 1、2 號線 西面站', walk: '步行約 5 分鐘',
+      checkin: '1/18（一）14:00 起', checkout: '1/21（四）11:00 前', tel: '+82-51-810-5141', map: '롯데호텔 부산' },
+    haeundae: { sample: true, name: '新羅舒泰海雲台', ko: '신라스테이 해운대', nights: '1/21－1/23，2 晚',
+      address: '釜山廣域市海雲台區海雲大路 570 番街 46', addressKo: '부산광역시 해운대구 해운대로570번길 46',
+      station: '地鐵 2 號線 海雲台站', walk: '步行約 7 分鐘',
+      checkin: '1/21（四）15:00 起', checkout: '1/23（六）11:00 前', tel: '+82-51-912-9000', map: '신라스테이 해운대' }
+  },
+
+  /* ── 每日行程 ──
+     hotel：當晚住宿（對應上面的代號，沒有就填 null）
+     weather：參考天氣。icon 可填 sun / cloud / rain / snow；hi、lo 是高低溫；pop 是降雨機率
+     sunny：晴天行程；rainy：雨天替代方案
+       type：sight 景點｜food 美食｜shop 購物｜hotel 飯店｜airport 機場
+       stay：停留分鐘數；must: true 顯示「必去」；map：地圖搜尋文字
+       next：前往「下一張卡片」的交通，by 可填 metro / train / bus / taxi / walk
+     雨天方案可用 { use: '晴天卡片的 id' } 直接沿用，再覆寫想改的欄位 */
+  days: [
+    { date: '2027-01-18', theme: '抵達釜山，西面慢慢逛', hotel: 'seomyeon',
+      weather: { icon: 'sun', hi: 7, lo: 0, pop: 10 },
+      sunny: [
+        { id: 'd1-air', sample: true, type: 'airport', time: '11:30', stay: 60, name: '抵達金海國際機場', ko: '김해국제공항', map: '김해국제공항 국제선',
+          desc: '入境、領行李，順便買交通卡並啟用網路。',
+          next: [ { by: 'train', line: '釜山金海輕軌', dir: '往沙上', from: '機場站', to: '沙上站', min: 8 },
+                  { by: 'walk', note: '沙上站轉乘', min: 5 },
+                  { by: 'metro', line: '地鐵 2 號線', dir: '往萇山', from: '沙上站', to: '西面站', min: 17 },
+                  { by: 'walk', note: '西面站到飯店', min: 5 } ] },
+        { id: 'd1-bag', sample: true, type: 'hotel', time: '13:20', stay: 20, name: '飯店寄放行李', ko: '롯데호텔 부산', map: '롯데호텔 부산', desc: '14:00 起入住，先寄放行李去吃飯。',
+          next: [ { by: 'walk', m: 500, min: 8 } ] },
+        { id: 'd1-lunch', sample: true, type: 'food', time: '13:50', stay: 60, name: '松亭三代豬肉湯飯', ko: '송정3대국밥 서면', map: '송정3대국밥 서면',
+          cuisine: '釜山豬肉湯飯', dish: '豬肉湯飯、水煮豬肉套餐', budget: '每人約 ₩10,000－15,000', booking: '不需訂位，避開正午較順',
+          next: [ { by: 'walk', m: 850, min: 13 } ] },
+        { id: 'd1-jeonpo', sample: true, type: 'sight', time: '15:05', stay: 90, name: '田浦咖啡街', ko: '전포카페거리', map: '전포카페거리',
+          desc: '老五金街改造成咖啡館與選物店，挑一間坐下來喘口氣。',
+          next: [ { by: 'walk', m: 600, min: 9 } ] },
+        { id: 'd1-under', sample: true, type: 'shop', time: '16:45', stay: 75, name: '西面地下街', ko: '서면지하상가', map: '서면지하상가',
+          buy: '保暖襪、髮飾、平價服飾、韓國美妝', refund: '小店多半不提供退稅，美妝連鎖店可詢問', hours: '約 10:00－22:00',
+          next: [ { by: 'walk', m: 500, min: 8 } ] },
+        { id: 'd1-in', sample: true, type: 'hotel', time: '18:10', stay: 50, name: '辦理入住、休息', ko: '롯데호텔 부산', map: '롯데호텔 부산', desc: '整理行李，晚餐前先暖暖身子。',
+          next: [ { by: 'walk', m: 550, min: 8 } ] },
+        { id: 'd1-dinner', sample: true, type: 'food', time: '19:10', stay: 75, name: '螞蟻家辣炒章魚', ko: '개미집 서면', map: '개미집 서면',
+          cuisine: '釜山辣炒章魚', dish: '章魚蝦仁鍋（낙새）配白飯', budget: '每人約 ₩13,000－20,000', booking: '現場候位，可請店家調整辣度' }
+      ],
+      rainy: [
+        { use: 'd1-air' }, { use: 'd1-bag' },
+        { use: 'd1-lunch', next: [ { by: 'walk', m: 500, min: 8 } ] },
+        { id: 'd1r-lotte', sample: true, type: 'shop', time: '15:05', stay: 90, name: '樂天百貨釜山本店', ko: '롯데백화점 부산본점', map: '롯데백화점 부산본점',
+          buy: '地下美食街、韓系服飾、年節禮盒', refund: '單筆滿 ₩15,000 可辦，記得帶護照', hours: '約 10:30－20:00，每月不定期公休 1 天',
+          next: [ { by: 'walk', note: '走地下連通道', m: 300, min: 5 } ] },
+        { use: 'd1-under' }, { use: 'd1-in' }, { use: 'd1-dinner' }
+      ] },
+
+    { date: '2027-01-19', theme: '松島海景與影島白屋', hotel: 'seomyeon',
+      weather: { icon: 'sun', hi: 8, lo: 0, pop: 10 },
+      sunny: [
+        { id: 'd2-go', sample: true, type: 'hotel', time: '09:00', stay: 0, name: '從飯店出發', ko: '롯데호텔 부산', map: '롯데호텔 부산',
+          next: [ { by: 'walk', note: '飯店到西面站', min: 5 },
+                  { by: 'metro', line: '地鐵 1 號線', dir: '往多大浦海水浴場', from: '西面站', to: '札嘎其站', min: 17 },
+                  { by: 'taxi', from: '札嘎其站', to: '松島海上纜車', min: 10 } ] },
+        { id: 'd2-cable', sample: true, type: 'sight', must: true, time: '09:45', stay: 90, name: '松島海上纜車', ko: '송도해상케이블카', map: '부산에어크루즈 송도베이스테이션',
+          desc: '從海面上方橫越松島灣，水晶車廂的地板是透明的。風大時可能停駛，出發前先查公告。',
+          next: [ { by: 'taxi', from: '松島', to: '白淺灘文化村', min: 15 } ] },
+        { id: 'd2-huin', sample: true, type: 'sight', must: true, time: '11:35', stay: 90, name: '白淺灘文化村', ko: '흰여울문화마을', map: '흰여울문화마을',
+          desc: '沿著海崖排列的白色小屋，坡道間到處都是海景。居民區請放低音量。',
+          next: [ { by: 'walk', m: 300, min: 5 } ] },
+        { id: 'd2-lunch', sample: true, type: 'food', time: '13:15', stay: 60, name: '白淺灘海景小吃', ko: '흰여울문화마을 분식', map: '흰여울문화마을 분식',
+          cuisine: '韓式小吃', dish: '海鮮泡麵、紫菜飯捲', budget: '每人約 ₩8,000－15,000', booking: '不需訂位，靠窗座位先到先得',
+          next: [ { by: 'taxi', from: '白淺灘文化村', to: '太宗台', min: 15 } ] },
+        { id: 'd2-taejong', sample: true, type: 'sight', time: '14:35', stay: 100, name: '太宗台', ko: '태종대', map: '태종대유원지',
+          desc: '釜山最南端的斷崖與燈塔，園內可步行或搭遊園車。',
+          next: [ { by: 'taxi', from: '太宗台', to: '新奇山業', min: 15 } ] },
+        { id: 'd2-cafe', sample: true, type: 'food', time: '16:35', stay: 75, name: '新奇山業咖啡', ko: '신기산업', map: '신기산업 카페 영도',
+          cuisine: '海港景觀咖啡', dish: '拿鐵、當日甜點', budget: '每人約 ₩7,000－13,000', booking: '不需訂位，日落約 17:35',
+          next: [ { by: 'taxi', from: '影島', to: '草梁', min: 15 } ] },
+        { id: 'd2-dinner', sample: true, type: 'food', time: '18:10', stay: 75, name: '草梁豬排骨街', ko: '초량돼지갈비골목', map: '초량돼지갈비골목',
+          cuisine: '韓式烤肉', dish: '醬醃豬排骨', budget: '每人約 ₩15,000－25,000', booking: '通常可現場入座，多為兩人份起點',
+          next: [ { by: 'walk', note: '走到草梁站', min: 5 },
+                  { by: 'metro', line: '地鐵 1 號線', dir: '往老圃', from: '草梁站', to: '西面站', min: 9 },
+                  { by: 'walk', note: '西面站到飯店', min: 5 } ] },
+        { id: 'd2-back', sample: true, type: 'hotel', time: '19:50', stay: 0, name: '返回飯店', ko: '롯데호텔 부산', map: '롯데호텔 부산' }
+      ],
+      rainy: [
+        { use: 'd2-go', next: [ { by: 'walk', note: '飯店到西面站', min: 5 },
+                  { by: 'metro', line: '地鐵 1 號線', dir: '往多大浦海水浴場', from: '西面站', to: '南浦站', min: 15 },
+                  { by: 'taxi', from: '南浦站', to: '國立海洋博物館', min: 20 } ] },
+        { id: 'd2r-museum', sample: true, type: 'sight', time: '09:50', stay: 120, name: '國立海洋博物館', ko: '국립해양박물관', map: '국립해양박물관',
+          desc: '有海洋生物水槽與船舶展示，面海的大廳在雨天也好看。週一休館。',
+          next: [ { by: 'taxi', from: '海洋博物館', to: '影島市區', min: 10 } ] },
+        { id: 'd2r-lunch', sample: true, type: 'food', time: '12:05', stay: 60, name: '影島烤魚定食', ko: '영도 생선구이', map: '영도 생선구이',
+          cuisine: '韓式家常定食', dish: '烤鯖魚、海鮮大醬湯', budget: '每人約 ₩12,000－18,000', booking: '不需訂位',
+          next: [ { by: 'taxi', from: '影島市區', to: 'P.ARK', min: 8 } ] },
+        { id: 'd2r-park', sample: true, type: 'food', time: '13:15', stay: 75, name: 'P.ARK 海景咖啡', ko: '피아크', map: '피아크 부산 영도',
+          cuisine: '大型海景咖啡', dish: '現烤麵包、咖啡', budget: '每人約 ₩10,000－18,000', booking: '不需訂位',
+          next: [ { by: 'taxi', from: '影島', to: '釜山電影體驗博物館', min: 20 } ] },
+        { id: 'd2r-movie', sample: true, type: 'sight', time: '14:55', stay: 100, name: '釜山電影體驗博物館', ko: '부산영화체험박물관', map: '부산영화체험박물관',
+          desc: '互動式電影體驗，全程室內。週一休館。',
+          next: [ { by: 'walk', m: 350, min: 5 } ] },
+        { id: 'd2r-under', sample: true, type: 'shop', time: '16:45', stay: 70, name: '南浦地下街', ko: '남포지하도상가', map: '남포지하도상가',
+          buy: '襪子、圍巾、飾品', refund: '小店多半不提供退稅', hours: '約 10:00－21:00',
+          next: [ { by: 'metro', line: '地鐵 1 號線', dir: '往老圃', from: '南浦站', to: '草梁站', min: 6 }, { by: 'walk', note: '草梁站到排骨街', min: 5 } ] },
+        { use: 'd2-dinner' }, { use: 'd2-back' }
+      ] },
+
+    { date: '2027-01-20', theme: '彩色山城與南浦洞市場', hotel: 'seomyeon',
+      weather: { icon: 'cloud', hi: 7, lo: -1, pop: 20 },
+      sunny: [
+        { id: 'd3-go', sample: true, type: 'hotel', time: '09:00', stay: 0, name: '從飯店出發', ko: '롯데호텔 부산', map: '롯데호텔 부산',
+          next: [ { by: 'walk', note: '飯店到西面站', min: 5 },
+                  { by: 'metro', line: '地鐵 1 號線', dir: '往多大浦海水浴場', from: '西面站', to: '土城站', min: 19 },
+                  { by: 'walk', note: '土城站到公車站', min: 3 },
+                  { by: 'bus', line: '社區公車 西區 2 路', dir: '往甘川洞', from: '土城站・釜山大學醫院', to: '甘川文化村', min: 12 } ] },
+        { id: 'd3-gamcheon', sample: true, type: 'sight', must: true, time: '09:45', stay: 120, name: '甘川洞文化村', ko: '감천문화마을', map: '감천문화마을',
+          desc: '沿山坡層層疊起的彩色房屋，早上人少，小王子雕像比較不用排隊。',
+          next: [ { by: 'taxi', from: '甘川文化村', to: '札嘎其市場', min: 12 } ] },
+        { id: 'd3-jagalchi', sample: true, type: 'food', time: '12:05', stay: 90, name: '札嘎其市場', ko: '자갈치시장', map: '자갈치시장',
+          cuisine: '海鮮市場', dish: '生魚片、烤鰻魚、海鮮辣湯', budget: '每人約 ₩30,000－50,000', booking: '不需訂位，下單前先確認總價與代煮費',
+          desc: '每月第 1、3 個週二公休，因此安排在週三。',
+          next: [ { by: 'walk', m: 350, min: 5 } ] },
+        { id: 'd3-biff', sample: true, type: 'food', time: '13:45', stay: 45, name: 'BIFF 廣場', ko: 'BIFF광장', map: 'BIFF광장',
+          cuisine: '路邊小吃', dish: '堅果糖餅、魚糕串', budget: '每人約 ₩3,000－8,000', booking: '不需訂位，準備小額現金',
+          next: [ { by: 'walk', m: 350, min: 6 } ] },
+        { id: 'd3-gukje', sample: true, type: 'shop', time: '14:40', stay: 100, name: '國際市場、富平罐頭市場', ko: '국제시장・부평깡통시장', map: '국제시장 부산',
+          buy: '魚糕、海苔、棉被毛毯、進口零食', refund: '傳統攤商多半不提供退稅', hours: '約 09:00－20:00，各店公休日不同',
+          next: [ { by: 'walk', m: 650, min: 11 } ] },
+        { id: 'd3-tower', sample: true, type: 'sight', must: true, time: '16:35', stay: 80, name: '龍頭山公園、釜山鑽石塔', ko: '용두산공원 부산타워', map: '부산타워',
+          desc: '登塔看港口日落，日落時間約 17:35，天黑後順便看夜景。',
+          next: [ { by: 'walk', m: 700, min: 11 } ] },
+        { id: 'd3-dinner', sample: true, type: 'food', time: '18:10', stay: 75, name: '富平洞豬腳街', ko: '부평동 족발골목', map: '부평동 족발골목',
+          cuisine: '韓式豬腳', dish: '涼拌海蜇豬腳（냉채족발）', budget: '每人約 ₩18,000－25,000', booking: '通常可現場入座',
+          next: [ { by: 'walk', note: '走到札嘎其站', min: 5 },
+                  { by: 'metro', line: '地鐵 1 號線', dir: '往老圃', from: '札嘎其站', to: '西面站', min: 17 },
+                  { by: 'walk', note: '西面站到飯店', min: 5 } ] },
+        { id: 'd3-back', sample: true, type: 'hotel', time: '20:00', stay: 0, name: '返回飯店', ko: '롯데호텔 부산', map: '롯데호텔 부산', desc: '明天換飯店，今晚先收好行李。' }
+      ],
+      rainy: [
+        { use: 'd3-go', next: [ { by: 'walk', note: '飯店到西面站', min: 5 },
+                  { by: 'metro', line: '地鐵 1 號線', dir: '往多大浦海水浴場', from: '西面站', to: '土城站', min: 19 },
+                  { by: 'walk', note: '土城站到紀念館', min: 10 } ] },
+        { id: 'd3r-capital', sample: true, type: 'sight', time: '09:40', stay: 60, name: '臨時首都紀念館', ko: '임시수도기념관', map: '임시수도기념관',
+          desc: '韓戰時期的總統官邸，認識釜山作為臨時首都的歷史。週一休館。',
+          next: [ { by: 'walk', m: 350, min: 6 } ] },
+        { id: 'd3r-donga', sample: true, type: 'sight', time: '10:50', stay: 45, name: '東亞大學石堂博物館', ko: '동아대학교 석당박물관', map: '동아대학교 석당박물관',
+          desc: '紅磚歷史建築裡的文物館。週一休館。',
+          next: [ { by: 'taxi', from: '石堂博物館', to: '札嘎其市場', min: 8 } ] },
+        { use: 'd3-jagalchi', time: '11:50', desc: '海鮮大樓在室內，雨天也方便用餐。每月第 1、3 個週二公休。', next: [ { by: 'walk', m: 700, min: 11 } ] },
+        { id: 'd3r-lotte', sample: true, type: 'shop', time: '13:35', stay: 120, name: '樂天百貨光復店', ko: '롯데백화점 광복점', map: '롯데백화점 광복점',
+          buy: '超市零食、韓系服飾、保養品', refund: '單筆滿 ₩15,000 可辦，記得帶護照', hours: '約 10:30－20:00，每月不定期公休 1 天',
+          next: [ { by: 'walk', m: 850, min: 14 } ] },
+        { use: 'd3-gukje', time: '15:50', stay: 120, next: [ { by: 'walk', m: 350, min: 6 } ] },
+        { use: 'd3-dinner' }, { use: 'd3-back' }
+      ] },
+
+    { date: '2027-01-21', theme: '海邊寺廟與膠囊列車', hotel: 'haeundae',
+      weather: { icon: 'sun', hi: 8, lo: 0, pop: 10 },
+      sunny: [
+        { id: 'd4-out', sample: true, type: 'hotel', time: '09:30', stay: 0, name: '西面飯店退房', ko: '롯데호텔 부산', map: '롯데호텔 부산',
+          next: [ { by: 'walk', note: '飯店到西面站', min: 5 },
+                  { by: 'metro', line: '地鐵 2 號線', dir: '往萇山', from: '西面站', to: '海雲台站', min: 34 },
+                  { by: 'walk', note: '海雲台站到飯店', min: 7 } ] },
+        { id: 'd4-bag', sample: true, type: 'hotel', time: '10:20', stay: 15, name: '海雲台飯店寄放行李', ko: '신라스테이 해운대', map: '신라스테이 해운대', desc: '15:00 起入住，先寄放行李。',
+          next: [ { by: 'taxi', from: '海雲台', to: '海東龍宮寺', min: 20 } ] },
+        { id: 'd4-temple', sample: true, type: 'sight', must: true, time: '11:00', stay: 90, name: '海東龍宮寺', ko: '해동용궁사', map: '해동용궁사',
+          desc: '建在海邊岩石上的寺廟，免費參觀。石階多，海風強，穿好走的鞋。',
+          next: [ { by: 'taxi', from: '海東龍宮寺', to: '蓮花里', min: 10 } ] },
+        { id: 'd4-lunch', sample: true, type: 'food', time: '12:45', stay: 60, name: '機張蓮花里海女村', ko: '연화리 해녀촌', map: '연화리 해녀촌 기장',
+          cuisine: '海鮮攤', dish: '鮑魚粥、綜合海鮮盤', budget: '每人約 ₩20,000－35,000', booking: '不需訂位，準備現金較方便',
+          next: [ { by: 'taxi', from: '蓮花里', to: '松亭海水浴場', min: 15 } ] },
+        { id: 'd4-songjeong', sample: true, type: 'sight', time: '14:05', stay: 35, name: '松亭海水浴場', ko: '송정해수욕장', map: '송정해수욕장',
+          desc: '冬天也有人衝浪的安靜沙灘，走一小段再搭列車。',
+          next: [ { by: 'walk', note: '走到松亭站', min: 5 }, { by: 'train', line: '海岸列車', dir: '往尾浦', from: '松亭站', to: '青沙浦站', min: 15 } ] },
+        { id: 'd4-cheongsapo', sample: true, type: 'sight', time: '15:05', stay: 70, name: '青沙浦', ko: '청사포', map: '청사포',
+          desc: '紅白雙燈塔與踏石展望台，平交道前是熱門拍照點。',
+          next: [ { by: 'walk', m: 350, min: 5 } ] },
+        { id: 'd4-capsule', sample: true, type: 'sight', must: true, time: '16:25', stay: 40, name: '海雲台膠囊列車', ko: '해운대블루라인파크 스카이캡슐', map: '해운대블루라인파크 청사포정거장',
+          desc: '從青沙浦搭到尾浦，車程約 30 分鐘。請先線上訂票；冬季約營運到 18:00。',
+          next: [ { by: 'walk', m: 900, min: 14 } ] },
+        { id: 'd4-in', sample: true, type: 'hotel', time: '17:20', stay: 60, name: '辦理入住、休息', ko: '신라스테이 해운대', map: '신라스테이 해운대',
+          next: [ { by: 'walk', m: 550, min: 8 } ] },
+        { id: 'd4-dinner', sample: true, type: 'food', time: '18:30', stay: 90, name: '海雲台知名韓牛排骨', ko: '해운대소문난암소갈비집', map: '해운대소문난암소갈비집',
+          cuisine: '韓牛烤肉', dish: '生排骨、醬醃排骨、馬鈴薯麵', budget: '每人約 ₩60,000－90,000', booking: '人氣店，建議先確認訂位與最後點餐時間' }
+      ],
+      rainy: [
+        { use: 'd4-out' },
+        { use: 'd4-bag', next: [ { by: 'walk', m: 400, min: 6 } ] },
+        { id: 'd4r-sealife', sample: true, type: 'sight', time: '10:45', stay: 100, name: 'SEA LIFE 釜山水族館', ko: '씨라이프 부산아쿠아리움', map: '씨라이프 부산아쿠아리움',
+          desc: '就在海雲台沙灘旁，海底隧道適合雨天慢慢看。',
+          next: [ { by: 'walk', m: 900, min: 14 } ] },
+        { id: 'd4r-lunch', sample: true, type: 'food', time: '12:40', stay: 60, name: '尾浦鱈魚湯', ko: '속씨원한대구탕', map: '속씨원한대구탕 해운대',
+          cuisine: '韓式湯品', dish: '清燉鱈魚湯', budget: '每人約 ₩13,000－18,000', booking: '不需訂位',
+          next: [ { by: 'walk', m: 450, min: 7 } ] },
+        { id: 'd4r-sky', sample: true, type: 'sight', must: true, time: '13:50', stay: 100, name: 'BUSAN X the SKY', ko: '부산엑스더스카이', map: '부산엑스더스카이',
+          desc: '海雲台高樓展望台。雲層低時看不到海，買票前先確認能見度。',
+          next: [ { by: 'walk', m: 1200, min: 19 } ] },
+        { id: 'd4r-haeridan', sample: true, type: 'food', time: '15:50', stay: 75, name: '海理團路咖啡館', ko: '해리단길', map: '해리단길',
+          cuisine: '老屋咖啡', dish: '手沖咖啡、季節甜點', budget: '每人約 ₩8,000－15,000', booking: '不需訂位',
+          next: [ { by: 'walk', m: 700, min: 11 } ] },
+        { use: 'd4-in' }, { use: 'd4-dinner' }
+      ] },
+
+    { date: '2027-01-22', theme: '冬柏島散步，廣安里看夜景', hotel: 'haeundae',
+      weather: { icon: 'cloud', hi: 8, lo: 1, pop: 20 },
+      sunny: [
+        { id: 'd5-go', sample: true, type: 'hotel', time: '10:00', stay: 0, name: '從飯店出發', ko: '신라스테이 해운대', map: '신라스테이 해운대',
+          next: [ { by: 'walk', m: 950, min: 15 } ] },
+        { id: 'd5-dongbaek', sample: true, type: 'sight', must: true, time: '10:15', stay: 70, name: '冬柏島、APEC 世峰樓', ko: '동백섬 누리마루APEC하우스', map: '누리마루APEC하우스',
+          desc: '冬天是冬柏花（山茶花）的季節，沿著海岸步道走一圈，遠眺廣安大橋。',
+          next: [ { by: 'walk', note: '走到冬柏站', min: 12 },
+                  { by: 'metro', line: '地鐵 2 號線', dir: '往梁山', from: '冬柏站', to: 'Centum City 站', min: 4 } ] },
+        { id: 'd5-lunch', sample: true, type: 'food', time: '11:55', stay: 60, name: '新世界百貨美食街', ko: '신세계백화점 센텀시티 푸드마켓', map: '신세계백화점 센텀시티점',
+          cuisine: '百貨美食街', dish: '韓式拌飯、刀削麵、釜山魚糕', budget: '每人約 ₩12,000－20,000', booking: '不需訂位，提早到比較好找位子',
+          next: [ { by: 'walk', note: '同一棟樓', m: 100, min: 3 } ] },
+        { id: 'd5-shinsegae', sample: true, type: 'shop', time: '13:05', stay: 105, name: '新世界百貨 Centum City', ko: '신세계백화점 센텀시티점', map: '신세계백화점 센텀시티점',
+          buy: '韓系服飾、保養品、超市零食', refund: '單筆滿 ₩15,000 可辦，記得帶護照', hours: '約 10:30－20:00，每月不定期公休 1 天',
+          next: [ { by: 'walk', m: 350, min: 5 } ] },
+        { id: 'd5-cinema', sample: true, type: 'sight', time: '15:00', stay: 35, name: '電影殿堂', ko: '영화의전당', map: '영화의전당',
+          desc: '釜山國際影展主場地，巨大的懸挑屋頂很適合拍照。',
+          next: [ { by: 'walk', note: '走回 Centum City 站', min: 6 },
+                  { by: 'metro', line: '地鐵 2 號線', dir: '往梁山', from: 'Centum City 站', to: '廣安站', min: 6 },
+                  { by: 'walk', note: '廣安站到海灘', min: 10 } ] },
+        { id: 'd5-gwangalli', sample: true, type: 'sight', must: true, time: '16:05', stay: 100, name: '廣安里海水浴場', ko: '광안리해수욕장', map: '광안리해수욕장',
+          desc: '從日落待到廣安大橋亮燈。無人機秀通常在週六晚上，這天看不到。',
+          next: [ { by: 'walk', m: 600, min: 9 } ] },
+        { id: 'd5-millac', sample: true, type: 'shop', time: '17:55', stay: 60, name: 'MILLAC THE MARKET', ko: '밀락더마켓', map: '밀락더마켓',
+          buy: '選物小店、快閃店、海景階梯座位', refund: '依各店而定，結帳時詢問', hours: '約 10:00－22:00，各店不同',
+          next: [ { by: 'walk', m: 300, min: 5 } ] },
+        { id: 'd5-dinner', sample: true, type: 'food', time: '19:05', stay: 90, name: '民樂生魚片中心', ko: '민락회센터', map: '민락회센터 광안리',
+          cuisine: '生魚片', dish: '比目魚生魚片、海鮮辣湯', budget: '每人約 ₩35,000－60,000', booking: '可現場挑魚，先問清楚總價',
+          next: [ { by: 'taxi', from: '民樂洞', to: '海雲台飯店', min: 20 } ] },
+        { id: 'd5-back', sample: true, type: 'hotel', time: '21:00', stay: 0, name: '返回飯店', ko: '신라스테이 해운대', map: '신라스테이 해운대', desc: '明天返台，整理行李並集中退稅單據。' }
+      ],
+      rainy: [
+        { use: 'd5-go', time: '10:15', next: [ { by: 'walk', note: '走到海雲台站', min: 7 }, { by: 'metro', line: '地鐵 2 號線', dir: '往梁山', from: '海雲台站', to: 'Centum City 站', min: 7 } ] },
+        { use: 'd5-shinsegae', time: '10:40', stay: 90, next: [ { by: 'walk', note: '同一棟樓', m: 100, min: 3 } ] },
+        { use: 'd5-lunch', time: '12:15', next: [ { by: 'walk', note: '同一棟樓', m: 150, min: 4 } ] },
+        { id: 'd5r-spa', sample: true, type: 'sight', must: true, time: '13:25', stay: 210, name: 'SPA LAND 汗蒸幕', ko: '스파랜드 센텀시티', map: '스파랜드 센텀시티',
+          desc: '百貨內的大型汗蒸幕，最多使用 4 小時。跟著新世界百貨公休，出發前先確認。',
+          next: [ { by: 'metro', line: '地鐵 2 號線', dir: '往梁山', from: 'Centum City 站', to: '廣安站', min: 6 }, { by: 'walk', note: '廣安站到 MILLAC', min: 15 } ] },
+        { use: 'd5-millac', time: '17:20', stay: 70 },
+        { use: 'd5-dinner', time: '18:40' },
+        { use: 'd5-back', time: '20:35' }
+      ] },
+
+    { date: '2027-01-23', theme: '最後採買，帶著海味回家', hotel: null,
+      weather: { icon: 'sun', hi: 7, lo: 0, pop: 10 },
+      sunny: [
+        { id: 'd6-out', sample: true, type: 'hotel', time: '10:00', stay: 10, name: '退房、寄放行李', ko: '신라스테이 해운대', map: '신라스테이 해운대',
+          next: [ { by: 'walk', m: 500, min: 8 } ] },
+        { id: 'd6-market', sample: true, type: 'food', time: '10:20', stay: 45, name: '海雲台傳統市場', ko: '해운대전통시장', map: '해운대전통시장',
+          cuisine: '市場小吃', dish: '辣炒年糕、魚糕、現炸小點', budget: '每人約 ₩5,000－10,000', booking: '不需訂位',
+          next: [ { by: 'walk', m: 350, min: 5 } ] },
+        { id: 'd6-beach', sample: true, type: 'sight', must: true, time: '11:15', stay: 65, name: '海雲台海水浴場', ko: '해운대해수욕장', map: '해운대해수욕장',
+          desc: '沿著沙灘散步，跟釜山的海說再見。',
+          next: [ { by: 'walk', m: 650, min: 10 } ] },
+        { id: 'd6-lunch', sample: true, type: 'food', time: '12:35', stay: 60, name: '海雲台伽倻小麥麵', ko: '해운대가야밀면', map: '해운대가야밀면',
+          cuisine: '釜山小麥冷麵', dish: '水冷麵、辣拌麵、餃子', budget: '每人約 ₩9,000－15,000', booking: '不需訂位',
+          next: [ { by: 'walk', m: 500, min: 8 } ] },
+        { id: 'd6-shop', sample: true, type: 'shop', time: '13:45', stay: 55, name: '海雲台站前採買', ko: '올리브영 해운대', map: '올리브영 해운대',
+          buy: '面膜、護手霜、零食、海苔', refund: '單筆滿 ₩15,000 可辦，留意即時退稅', hours: '約 10:00－22:00',
+          next: [ { by: 'walk', m: 550, min: 8 } ] },
+        { id: 'd6-bag', sample: true, type: 'hotel', time: '14:55', stay: 10, name: '回飯店取行李', ko: '신라스테이 해운대', map: '신라스테이 해운대',
+          next: [ { by: 'walk', note: '飯店到海雲台站', min: 7 },
+                  { by: 'metro', line: '地鐵 2 號線', dir: '往梁山', from: '海雲台站', to: '沙上站', min: 51 },
+                  { by: 'walk', note: '沙上站轉乘', min: 5 },
+                  { by: 'train', line: '釜山金海輕軌', dir: '往加耶大學', from: '沙上站', to: '機場站', min: 8 } ] },
+        { id: 'd6-air', sample: true, type: 'airport', time: '16:25', stay: 150, name: '金海機場報到', ko: '김해국제공항', map: '김해국제공항 국제선',
+          desc: '先辦退稅再託運行李，18:55 起飛。週六人多，請預留時間。' }
+      ],
+      rainy: [
+        { use: 'd6-out', next: [ { by: 'walk', note: '走到海雲台站', min: 7 }, { by: 'metro', line: '地鐵 2 號線', dir: '往梁山', from: '海雲台站', to: 'Centum City 站', min: 7 } ] },
+        { id: 'd6r-shinsegae', sample: true, type: 'shop', time: '10:35', stay: 100, name: '新世界百貨最後採買', ko: '신세계백화점 센텀시티점', map: '신세계백화점 센텀시티점',
+          buy: '超市零食、海苔禮盒、保養品', refund: '單筆滿 ₩15,000 可辦，記得帶護照', hours: '約 10:30－20:00，每月不定期公休 1 天',
+          next: [ { by: 'walk', note: '同一棟樓', m: 100, min: 3 } ] },
+        { id: 'd6r-lunch', sample: true, type: 'food', time: '12:20', stay: 60, name: '新世界百貨午餐', ko: '신세계백화점 센텀시티 식당가', map: '신세계백화점 센텀시티점',
+          cuisine: '百貨餐廳', dish: '韓式定食、熱湯鍋', budget: '每人約 ₩15,000－25,000', booking: '週六中午人多，建議提早',
+          next: [ { by: 'metro', line: '地鐵 2 號線', dir: '往萇山', from: 'Centum City 站', to: '海雲台站', min: 7 }, { by: 'walk', note: '海雲台站到市場', min: 6 } ] },
+        { use: 'd6-market', time: '13:50', next: [ { by: 'walk', m: 500, min: 8 } ] },
+        { use: 'd6-bag' }, { use: 'd6-air' }
+      ] }
+  ],
+
+  /* ── 準備清單的預設項目 ── [代號, 文字]（代號不要重複） */
+  lists: {
+    todo: { sample: true, title: '行前待辦', items: [
+      ['t1', '確認護照效期'], ['t2', '確認機票姓名與航班時間'], ['t3', '確認兩間飯店訂房'], ['t4', '購買旅平險與不便險'],
+      ['t5', '抵達前 3 天內填寫韓國電子入境卡'], ['t6', '確認 K-ETA 免申請規定（目前到 2027/12/31）'], ['t7', '預約膠囊列車'],
+      ['t8', '購買 eSIM 或漫遊'], ['t9', '兌換韓元、開通信用卡海外交易'], ['t10', '下載 Naver Map 與 Papago'] ] },
+    pack: { sample: true, title: '行李準備', items: [
+      ['p1', '護照與影本'], ['p2', '信用卡、韓元現金'], ['p3', '交通卡（T-money 或 Cashbee）'], ['p4', '220V 圓腳轉接頭'],
+      ['p5', '行動電源（放隨身行李）'], ['p6', '羽絨外套'], ['p7', '發熱衣褲'], ['p8', '圍巾、手套、毛帽'],
+      ['p9', '好走的防滑鞋'], ['p10', '乳液、護唇膏'], ['p11', '常備藥品'], ['p12', '折疊傘'] ] }
+  },
+
+  /* ── 伴手禮（依區域） ── */
+  souvenirs: [
+    { area: '西面', where: '樂天百貨、Olive Young、西面地下街', items: '面膜、保養品、襪子、髮飾' },
+    { area: '南浦洞', where: '國際市場、富平罐頭市場、樂天百貨光復店', items: '釜山魚糕、海苔、堅果糖餅預拌粉' },
+    { area: '海雲台・Centum City', where: '新世界百貨、海雲台傳統市場', items: '超市零食、韓系服飾、釜山主題小物' },
+    { area: '金海機場', where: '國際線免稅店、便利商店', items: '人參製品、年糕點心、臨時補買的零食' }
+  ],
+  refund: [
+    '單筆含稅滿 ₩15,000 可辦理退稅，結帳時請出示護照正本。',
+    '部分店家可現場即時退稅，單筆與整趟旅程設有上限，請向店家確認。',
+    '商品須在購買後 3 個月內帶出韓國，退稅單與收據請收在一起。',
+    '在金海機場先辦退稅，再託運行李；海關可能要求查看商品。',
+    '以上為 2026 年的資訊，請以出發時的官方規定為準。'
+  ],
+
+  /* ── 餐廳訂位：只填店名與日期，訂位編號在網頁上輸入 ── */
+  reservations: [
+    { id: 'r1', sample: true, name: '海雲台知名韓牛排骨', when: '1/21（四）18:30' },
+    { id: 'r2', sample: true, name: '民樂生魚片中心', when: '1/22（五）19:05' }
+  ],
+
+  /* ── 緊急聯絡 ── */
+  contacts: [
+    { name: '韓國警察', no: '112', note: '報案，可要求口譯協助' },
+    { name: '消防與救護', no: '119', note: '火災、急病、受傷' },
+    { name: '韓國旅遊諮詢熱線', no: '1330', note: '提供中文服務' },
+    { name: '台北代表部釜山辦事處', no: '051-463-7965', note: '週一至週五 09:00－12:00、13:30－18:00' },
+    { name: '釜山辦事處急難救助', no: '010-4537-7961', note: '僅限車禍、搶劫等緊急重大事件' }
+  ]
+};
+/* ═════════════════════ 資料設定區結束 ═════════════════════ */
+</script>
+<style>
+:root{
+  --navy:#23406B;   /* 影島藍 */
+  --red:#D9482F;    /* 辣醬紅 */
+  --yellow:#F2B441; /* 燈籠黃 */
+  --pink:#E58FA6;   /* 冬柏粉 */
+  --green:#2F7D6B;  /* 松葉綠 */
+  --aqua:#7FB9D6;   /* 海雲淺藍 */
+  --bg:#EEF4F3; --card:#fff; --ink:#23406B; --text:#2B3A50; --sub:#51617A;
+  --sight:#DCECF4; --food:#FCEBC8; --shop:#F9DFE6; --plain:#F7F8F6;
+  --line:1.5px solid var(--navy); --r:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:620px;margin:0 auto;padding:0 16px 40px}
+h1,h2,h3,h4,p,dl,dd,ul{margin:0;padding:0}
+ul{list-style:none}
+h1,h2,h3,h4{color:var(--ink);line-height:1.35;text-wrap:balance}
+h2{font-size:24px;font-weight:900}
+h3{font-size:19px;font-weight:700}
+a{color:var(--navy)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.hero{margin:0 -16px;border-bottom:var(--line);background:#DDECF3}
+.hero svg{display:block;width:100%;height:auto}
+@media(min-width:620px){.hero{margin:16px 0 0;border:var(--line);border-radius:var(--r);overflow:hidden}}
+.title{padding:20px 0 18px}
+.title h1{font-size:30px;font-weight:900}
+.title p{color:var(--sub);font-weight:500;margin-top:4px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;scroll-margin-top:12px}
+nav button{min-height:76px;padding:8px 2px;border:var(--line);border-radius:var(--r);background:#fff;color:var(--navy);font-weight:700;line-height:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+nav button svg.i{width:26px;height:26px}
+nav button[aria-current]{background:var(--navy);color:#fff}
+section{padding-top:28px}
+section[hidden]{display:none}
+.sec{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:30px 0 12px}
+.sec:first-child{margin-top:0}
+.card{background:var(--card);border:var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.tag{display:inline-block;font-size:14px;line-height:1.5;font-weight:700;padding:0 9px;border-radius:99px;border:1.5px dashed var(--navy);color:var(--navy);background:#fff;white-space:nowrap}
+.tag.must{border-style:solid;background:var(--yellow)}
+.tag.live{border-style:solid;border-color:var(--green);color:var(--green)}
+.note{color:var(--sub)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:8px 14px;border:var(--line);border-radius:12px;background:#fff;color:var(--navy);font-weight:700;text-decoration:none;line-height:1.3}
+.btn.pri,.btn[aria-pressed=true]{background:var(--navy);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.back{display:flex;width:100%;min-height:56px;margin-top:28px;border-radius:var(--r)}
+
+/* 倒數 */
+.count{text-align:center}
+.count .nums{display:grid;grid-template-columns:repeat(4,1fr);margin-top:8px}
+.count b{display:block;font-size:38px;line-height:1.2;font-weight:900;color:var(--red);font-variant-numeric:tabular-nums}
+.count .day{font-size:34px;font-weight:900;color:var(--red);line-height:1.3}
+.nextup{margin-top:12px;padding-top:12px;border-top:1.5px dashed var(--navy);text-align:left}
+.nextup strong{display:block;font-size:19px;color:var(--ink)}
+
+/* 登機證 */
+.pass{padding:0;position:relative}
+.pass header{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--navy);color:#fff;border-radius:14px 14px 0 0;font-weight:700}
+.pass.in header{background:var(--green)}
+.pass header .tag{margin-left:auto}
+.pass .body{padding:16px}
+.route{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.route>div:last-child{text-align:right}
+.route .code{font-size:34px;font-weight:900;color:var(--ink);line-height:1.1;letter-spacing:.02em}
+.route .t{font-size:24px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.route .mid{text-align:center;color:var(--navy);white-space:nowrap;font-weight:500;line-height:1.4}
+.route .mid svg{width:28px;height:28px}
+.tear{position:relative;border-top:1.5px dashed var(--navy)}
+.tear:before,.tear:after{content:"";position:absolute;top:-10px;width:11px;height:20px;background:var(--bg);border:var(--line)}
+.tear:before{left:-1.5px;border-left:0;border-radius:0 10px 10px 0}
+.tear:after{right:-1.5px;border-right:0;border-radius:10px 0 0 10px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.facts dt,.kv dt{color:var(--sub)}
+.facts dd{font-weight:700;color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:10px}
+.kv dt{white-space:nowrap}
+.kv dd{color:var(--text);font-weight:500}
+.glance button{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;min-height:58px;padding:8px 0;background:none;border:0;border-bottom:1.5px dashed #A9BACD;text-align:left}
+.glance li:last-child button{border-bottom:0}
+.glance b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* 日期 */
+.dates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dates button{min-height:66px;border:var(--line);border-radius:var(--r);background:#fff;color:var(--navy);line-height:1.35;padding:6px 2px}
+.dates b{display:block;font-size:18px}
+.dates button[aria-pressed=true]{background:var(--navy);color:#fff}
+.sticky{position:sticky;top:0;z-index:5;margin:14px -6px 16px;padding:8px 6px 0;background:var(--bg)}
+.info{padding:0;margin:0;overflow:hidden}
+.info>button{display:flex;align-items:center;gap:8px;width:100%;min-height:54px;padding:8px 12px;border:0;background:#fff;color:var(--ink);font-weight:700;text-align:left;line-height:1.3}
+.info>button .h{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
+.info .chev{transition:transform .2s}
+.info [aria-expanded=true] .chev{transform:rotate(180deg)}
+.info .more{padding:14px 16px 16px;border-top:1.5px dashed var(--navy);max-height:62vh;overflow:auto}
+.info .more h4+*{margin-top:4px}
+.wx{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.wx svg{width:44px;height:44px}
+.wx b{font-size:20px;color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:var(--line);border-radius:var(--r);overflow:hidden;background:#fff;margin:14px 0}
+.seg button{min-height:50px;border:0;background:none;color:var(--navy);font-weight:700;display:flex;gap:6px;align-items:center;justify-content:center}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+
+/* 時間軸 */
+.spot{margin:0}
+.spot.sight{background:var(--sight)}.spot.food{background:var(--food)}.spot.shop{background:var(--shop)}.spot.hotel,.spot.airport{background:var(--plain)}
+.spot .top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--ink);margin-bottom:6px}
+.spot .time{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.spot .ko{color:var(--sub)}
+.spot .desc{margin-top:6px}
+.spot.done h3{text-decoration:line-through;text-decoration-thickness:2px}
+.spot .btn[aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.leg{margin:0 0 0 24px;padding:12px 0 12px 18px;border-left:3px dotted var(--navy)}
+.leg li{display:flex;gap:10px;align-items:flex-start;color:var(--text)}
+.leg li+li{margin-top:8px}
+.leg svg{margin-top:3px;color:var(--navy)}
+.leg b{color:var(--ink)}
+.leg .sum{font-weight:700;color:var(--ink);margin-bottom:6px}
+@keyframes pop{0%{opacity:0;transform:translateY(18px) scale(.98)}60%{opacity:1;transform:translateY(-4px) scale(1.004)}100%{opacity:1;transform:none}}
+.anim>*{animation:pop .5s cubic-bezier(.3,.8,.4,1) both;animation-delay:calc(min(var(--n),9)*55ms)}
+
+/* 表單 */
+label.f{display:block;font-weight:500;color:var(--sub)}
+input[type=text],input[type=number],input[type=tel],select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:var(--line);border-radius:12px;background:#fff;color:var(--text)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.form .full{grid-column:1/-1}
+.exp li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1.5px dashed #A9BACD}
+.exp li>span:first-child{flex:1}
+.exp .amt{text-align:right;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.4}
+.exp small{font-size:16px;font-weight:400;color:var(--sub);display:block}
+.x{width:44px;height:44px;flex:none;border:0;background:none;color:var(--red);display:grid;place-items:center;border-radius:12px}
+.total{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding-top:12px;font-weight:700;color:var(--ink)}
+.total b{font-size:22px;text-align:right;line-height:1.3}
+.bar{height:16px;border:var(--line);border-radius:99px;background:#fff;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.chk li{display:flex;align-items:center;border-bottom:1.5px dashed #A9BACD}
+.chk label{flex:1;display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 0;cursor:pointer}
+.chk input{appearance:none;width:26px;height:26px;margin:0;flex:none;border:2px solid var(--navy);border-radius:8px;background:#fff;display:grid;place-items:center}
+.chk input:checked{background:var(--green);border-color:var(--green)}
+.chk input:checked:after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.chk input:checked+span{color:var(--sub);text-decoration:line-through}
+.add{display:flex;gap:8px;margin-top:14px}.add input{flex:1}
+.tel li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 0;border-bottom:1.5px dashed #A9BACD}
+.tel li>div{flex:1 1 200px;line-height:1.5}.tel li:last-child{border:0}
+.tel strong{color:var(--ink)}
+.dots{padding-left:1.2em;list-style:disc}.dots li+li{margin-top:6px}
+.spot-area{border-left:0}
+.stat{display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+.stat dd{text-align:right;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:560px;margin:auto;z-index:9;background:var(--navy);color:#fff;border-radius:var(--r);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+#toast[hidden]{display:none}
+#toast button{min-height:44px;border:1.5px solid #fff;border-radius:12px;background:none;color:#fff;font-weight:700;padding:0 14px;white-space:nowrap}
+
+/* 插畫動態 */
+.sway{animation:sway 4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}
+.sway.b{animation-duration:4.8s;animation-delay:-2s}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.steam{animation:steam 4s ease-out infinite}
+.steam.b{animation-delay:-1.3s}.steam.c{animation-delay:-2.6s}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}35%{opacity:.95}100%{opacity:0;transform:translateY(-14px)}}
+.wave{animation:wave 6s ease-in-out infinite alternate}.wave.b{animation-duration:8s;animation-direction:alternate-reverse}
+@keyframes wave{from{transform:translateX(-8px)}to{transform:translateX(8px)}}
+.ride{animation:ride 26s ease-in-out infinite alternate}
+@keyframes ride{from{transform:translateX(-14px)}to{transform:translateX(26px)}}
+.boat{animation:boat 5s ease-in-out infinite alternate}
+@keyframes boat{from{transform:translateY(-1.2px)}to{transform:translateY(1.6px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.steam{opacity:.8}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12.500l1.500 1.500L8 11.500M4 19l1.500 1.500L8 18M11.500 6.500H20M11.500 13H20M11.500 19.500H20"/></symbol><symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.500" r="1.800"/></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 3.500c-1-1-2.700-.7-3.700.3L14 7 5 4.700 3.500 6.200 11 10.200l-3.500 3.600-2.700-.4-1.300 1.300 3.700 2 2 3.700 1.300-1.300-.4-2.700L13.800 13l4 7.500 1.500-1.500L17 10l3.200-3.200c1-1 1.700-2.500.8-3.300z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M18.700 5.300L17 7M7 17l-1.700 1.700"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.500a4.500 4.500 0 0 1 0-9 5.500 5.500 0 0 1 10.500 1.300A3.900 3.900 0 0 1 17 18.500z"/></symbol><symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.500a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1 3.500 3.500 0 0 1-.5 7zM8 18l-1 2.500M12.500 18l-1 2.500M17 18l-1 2.500"/></symbol><symbol id="i-snow" viewBox="0 0 24 24"><path d="M7 14.500a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1 3.500 3.500 0 0 1-.5 7zM8 19h.01M12 18h.01M16 19h.01M10 21.500h.01M14 21.500h.01"/></symbol><symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.500c3.500 4 6 7 6 10.300a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.300z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.500c4.500-4.700 7-8.200 7-11.500a7 7 0 0 0-14 0c0 3.300 2.500 6.800 7 11.500z"/><circle cx="12" cy="10" r="2.500"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.500l6-6 6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10.500 11v5.500M13.500 11v5.500"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3.500h4l1.500 5-2.300 1.700a12 12 0 0 0 5.600 5.600l1.700-2.300 5 1.500v4c0 1-.8 1.500-1.700 1.500C11 20 4 13 3.500 5.200 3.500 4.300 4 3.500 5 3.500z"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.500 8h4L9 5.500h6L16.500 8h4v11.500h-17z"/><circle cx="12" cy="13.500" r="3.500"/></symbol><symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11.500h18a9 9 0 0 1-6 8.500H9a9 9 0 0 1-6-8.500zM9 8.500c-1.500-1.500 1.500-2.500 0-4.500M14 8.500c-1.500-1.500 1.500-2.500 0-4.500"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8.500h14l1 12H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></symbol><symbol id="i-metro" viewBox="0 0 24 24"><rect x="5" y="3.500" width="14" height="13.500" rx="3.500"/><path d="M5 11h14M12 3.500V11M8.500 14h.01M15.500 14h.01M8 17l-2 3.500M16 17l2 3.500"/></symbol><symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="4.500" width="16" height="13" rx="2.500"/><path d="M4 12h16M7.500 15h.01M16.500 15h.01M7 17.500V20M17 17.500V20"/></symbol><symbol id="i-taxi" viewBox="0 0 24 24"><path d="M3.500 17.500v-4.500l2.500-1 2-4.500h8l2 4.500 2.500 1v4.500zM6 12h12M10 7.500V5h4v2.500"/><circle cx="7.500" cy="17.500" r="1.800"/><circle cx="16.500" cy="17.500" r="1.800"/></symbol><symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.500" r="1.800"/><path d="M12.500 9l-1 5 3.500 3 1 4.500M11.500 14L9 21M12.500 9L9 10.500 7.500 14M12.500 9l2 3 3 1"/></symbol></svg>
+<div class="wrap">
+<header>
+  <div class="hero">
+<!-- 首頁插畫（原創 SVG） -->
+<svg viewBox="0 0 400 300" role="img" aria-label="釜山風景插畫：甘川洞彩色房屋、釜山塔、廣安大橋、海東龍宮寺、膠囊列車與掛著燈籠的布帳馬車"><g stroke="#23406B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="262" cy="42" r="17" fill="#F2B441"/><path d="M150 40h40a8 8 0 0 0-8-8 12 12 0 0 0-22-3 8 8 0 0 0-10 11z" fill="#fff"/><path d="M330 62h38a7 7 0 0 0-8-7 11 11 0 0 0-20-2 7 7 0 0 0-10 9z" fill="#fff"/><path d="M110 146c30-22 52-24 80-10 30-24 62-22 84-4 40-18 80-14 126 0v24H110z" fill="#BFDCD2"/><rect x="-2" y="150" width="404" height="152" fill="#7FB9D6"/><path d="M142.1 123.7V130M155.1 117.6V130M167.0 109.5V130M177.8 99.6V130M187.4 87.7V130M204.7 88.1V130M213.3 99.6V130M222.0 108.5V130M230.7 114.9V130M239.3 118.7V130M248.0 120.0V130M256.7 118.7V130M265.3 114.9V130M274.0 108.5V130M282.7 99.6V130M291.3 88.1V130M308.6 87.7V130M318.2 99.6V130M329.0 109.5V130M340.9 117.6V130M353.9 123.7V130" fill="none" stroke-width=".9"/><path d="M128 128Q172 118 196 74M196 74Q248 166 300 74M300 74Q324 118 368 128" fill="none" stroke-width="2"/><path d="M190 162V72h4v90zM198 162V72h4v90z" fill="#fff"/><path d="M194 84h4v4h-4zM194 108h4v4h-4z" fill="#fff"/><path d="M185 160h22v7h-22z" fill="#fff"/><path d="M294 162V72h4v90zM302 162V72h4v90z" fill="#fff"/><path d="M298 84h4v4h-4zM298 108h4v4h-4z" fill="#fff"/><path d="M289 160h22v7h-22z" fill="#fff"/><path d="M112 130h292v7H112z" fill="#fff"/><path d="M148 137v22M250 137v20M350 137v14" stroke-width="3"/><g class="wave" fill="none" stroke="#fff"><path d="M170 172q5 -4 10 0t10 0q5 -4 10 0t10 0M268 178q5 -4 10 0t10 0q5 -4 10 0t10 0M222 192q5 -4 10 0t10 0"/></g><g class="wave b" fill="none" stroke="#fff"><path d="M150 190q5 -4 10 0t10 0M300 194q5 -4 10 0t10 0M190 240q5 -4 10 0t10 0q5 -4 10 0t10 0M262 250q5 -4 10 0t10 0q5 -4 10 0t10 0q5 -4 10 0t10 0M350 238q5 -4 10 0t10 0"/></g><g class="boat"><path d="M236 178h26l-5 8h-16z" fill="#D9482F"/><path d="M243 178v-7h10v7z" fill="#fff"/><path d="M248 171v-7" fill="none"/></g><path d="M-2 78c22-14 52-12 72 6 26 20 48 52 70 88 8 14 14 24 16 34H-2z" fill="#2F7D6B"/><path d="M45 76l2-44h8l2 44z" fill="#fff"/><path d="M40 32h22l-3-9H43z" fill="#7FB9D6"/><path d="M45 23l6-8 6 8zM51 15V7" fill="#D9482F"/><path d="M4 94h20v20h-20z" fill="#E58FA6"/><path d="M2.5 90h23v4h-23z" fill="#fff"/><rect x="8" y="99" width="5" height="6" fill="#fff"/><rect x="14" y="99" width="5" height="6" fill="#F2B441"/><path d="M28 94h17v20h-17z" fill="#F2B441"/><path d="M26 94l10.5 -8l10.5 8z" fill="#fff"/><rect x="32" y="99" width="5" height="6" fill="#fff"/><path d="M62 94h20v20h-20z" fill="#7FB9D6"/><path d="M60.5 90h23v4h-23z" fill="#fff"/><rect x="66" y="99" width="5" height="6" fill="#fff"/><rect x="72" y="99" width="5" height="6" fill="#F2B441"/><path d="M-6 118h22v20h-22z" fill="#7FB9D6"/><path d="M-8 118l13.0 -8l13.0 8z" fill="#fff"/><rect x="-2" y="123" width="5" height="6" fill="#fff"/><rect x="6" y="123" width="5" height="6" fill="#F2B441"/><path d="M20 118h20v20h-20z" fill="#F2B441"/><path d="M18.5 114h23v4h-23z" fill="#fff"/><rect x="24" y="123" width="5" height="6" fill="#fff"/><rect x="30" y="123" width="5" height="6" fill="#F2B441"/><path d="M44 118h20v20h-20z" fill="#E58FA6"/><path d="M42.5 114h23v4h-23z" fill="#fff"/><rect x="48" y="123" width="5" height="6" fill="#fff"/><rect x="54" y="123" width="5" height="6" fill="#F2B441"/><path d="M68 118h20v20h-20z" fill="#EEF4F3"/><path d="M66 118l12.0 -8l12.0 8z" fill="#fff"/><rect x="72" y="123" width="5" height="6" fill="#fff"/><rect x="78" y="123" width="5" height="6" fill="#F2B441"/><path d="M92 118h15v20h-15z" fill="#F2B441"/><path d="M90.5 114h18v4h-18z" fill="#fff"/><rect x="96" y="123" width="5" height="6" fill="#fff"/><path d="M4 142h22v20h-22z" fill="#F2B441"/><path d="M2.5 138h25v4h-25z" fill="#fff"/><rect x="8" y="147" width="5" height="6" fill="#fff"/><rect x="16" y="147" width="5" height="6" fill="#F2B441"/><path d="M30 142h20v20h-20z" fill="#E58FA6"/><path d="M28 142l12.0 -8l12.0 8z" fill="#fff"/><rect x="34" y="147" width="5" height="6" fill="#fff"/><rect x="40" y="147" width="5" height="6" fill="#F2B441"/><path d="M54 142h21v20h-21z" fill="#7FB9D6"/><path d="M52.5 138h24v4h-24z" fill="#fff"/><rect x="58" y="147" width="5" height="6" fill="#fff"/><rect x="65" y="147" width="5" height="6" fill="#F2B441"/><path d="M79 142h19v20h-19z" fill="#E58FA6"/><path d="M77.5 138h22v4h-22z" fill="#fff"/><rect x="83" y="147" width="5" height="6" fill="#fff"/><rect x="88" y="147" width="5" height="6" fill="#F2B441"/><path d="M102 142h20v20h-20z" fill="#7FB9D6"/><path d="M100 142l12.0 -8l12.0 8z" fill="#fff"/><rect x="106" y="147" width="5" height="6" fill="#fff"/><rect x="112" y="147" width="5" height="6" fill="#F2B441"/><path d="M-8 166h24v20h-24z" fill="#E58FA6"/><path d="M-9.5 162h27v4h-27z" fill="#fff"/><rect x="-4" y="171" width="5" height="6" fill="#fff"/><rect x="6" y="171" width="5" height="6" fill="#F2B441"/><path d="M20 166h22v20h-22z" fill="#7FB9D6"/><path d="M18.5 162h25v4h-25z" fill="#fff"/><rect x="24" y="171" width="5" height="6" fill="#fff"/><rect x="32" y="171" width="5" height="6" fill="#F2B441"/><path d="M46 166h21v20h-21z" fill="#F2B441"/><path d="M44 166l12.5 -8l12.5 8z" fill="#fff"/><rect x="50" y="171" width="5" height="6" fill="#fff"/><rect x="57" y="171" width="5" height="6" fill="#F2B441"/><path d="M71 166h22v20h-22z" fill="#EEF4F3"/><path d="M69.5 162h25v4h-25z" fill="#fff"/><rect x="75" y="171" width="5" height="6" fill="#fff"/><rect x="83" y="171" width="5" height="6" fill="#F2B441"/><path d="M97 166h20v20h-20z" fill="#E58FA6"/><path d="M95.5 162h23v4h-23z" fill="#fff"/><rect x="101" y="171" width="5" height="6" fill="#fff"/><rect x="107" y="171" width="5" height="6" fill="#F2B441"/><path d="M121 166h19v20h-19z" fill="#F2B441"/><path d="M119.5 162h22v4h-22z" fill="#fff"/><rect x="125" y="171" width="5" height="6" fill="#fff"/><rect x="130" y="171" width="5" height="6" fill="#F2B441"/><path d="M402 158l-34 2-12 10-10 4-6 14-12 6-4 14h78z" fill="#AEBBC4"/><path d="M356 170l8 10M384 176l-6 12M342 190l10 4" fill="none"/><path d="M352 144h44v17h-44z" fill="#D9482F"/><path d="M362 144v17M374 144v17M386 144v17" /><path d="M342 145c8-2 12-7 15-13h34c3 6 7 11 15 13z" fill="#2F7D6B"/><path d="M357 132h34v-7h-34z" fill="#F2B441"/><path d="M349 126c7-2 10-6 12-11h26c2 5 5 9 12 11z" fill="#2F7D6B"/><path d="M348 162h54v4h-54z" fill="#fff"/><path d="M150 222v22M210 222v30M270 222v32M330 222v32M385 222v32" stroke-width="4"/><path d="M118 216h286v6H118z" fill="#fff"/><g class="ride"><rect x="182" y="190" width="34" height="24" rx="7" fill="#D9482F"/><path d="M187 195h10v9h-10zM201 195h10v9h-10z" fill="#fff"/><path d="M190 214v2M208 214v2"/><rect x="232" y="190" width="34" height="24" rx="7" fill="#F2B441"/><path d="M237 195h10v9h-10zM251 195h10v9h-10z" fill="#fff"/><path d="M240 214v2M258 214v2"/><rect x="282" y="190" width="34" height="24" rx="7" fill="#2F7D6B"/><path d="M287 195h10v9h-10zM301 195h10v9h-10z" fill="#fff"/><path d="M290 214v2M308 214v2"/><rect x="332" y="190" width="34" height="24" rx="7" fill="#E58FA6"/><path d="M337 195h10v9h-10zM351 195h10v9h-10z" fill="#fff"/><path d="M340 214v2M358 214v2"/></g><path d="M-2 262c60-8 130-8 190 0s140 6 214-2v42H-2z" fill="#F6E7C6"/><path d="M22 212h132v66H22z" fill="#FFF6E0"/><path d="M88 250h30v-9H88z" fill="#AEBBC4"/><path d="M84 241h38" stroke-width="2.500"/><path d="M42 250h28v-8H42z" fill="#D9482F"/><path d="M47 242v-9M54 242v-11M61 242v-9" stroke-width="2.500" stroke="#B9803A"/><path d="M16 250h144v7H16z" fill="#fff"/><path d="M22 257h132v26H22z" fill="#D9482F"/><text x="88" y="276" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" stroke="none" letter-spacing="2" lang="ko">부산포차</text><g transform="translate(0 -12)"><path d="M14 226l12-22h124l12 22z" fill="#fff"/><path d="M26.0 204H41.5L32.5 226H14.0z" fill="#F2B441"/><path d="M57.0 204H72.5L69.5 226H51.0z" fill="#F2B441"/><path d="M88.0 204H103.5L106.5 226H88.0z" fill="#F2B441"/><path d="M119.0 204H134.5L143.5 226H125.0z" fill="#F2B441"/><path d="M14 226a9.25 7 0 0 0 18.500 0a9.25 7 0 0 0 18.500 0a9.25 7 0 0 0 18.500 0a9.25 7 0 0 0 18.500 0a9.25 7 0 0 0 18.500 0a9.25 7 0 0 0 18.500 0a9.25 7 0 0 0 18.500 0a9.25 7 0 0 0 18.500 0z" fill="#fff"/><g class="sway "><path d="M30 226v6"/><ellipse cx="30" cy="239" rx="6.500" ry="7.500" fill="#D9482F"/><path d="M26.5 232h7M26.5 246.500h7" stroke-width="2.500"/></g><g class="sway b"><path d="M76 226v6"/><ellipse cx="76" cy="239" rx="6.500" ry="7.500" fill="#D9482F"/><path d="M72.5 232h7M72.5 246.500h7" stroke-width="2.500"/></g><g class="sway "><path d="M140 226v6"/><ellipse cx="140" cy="239" rx="6.500" ry="7.500" fill="#D9482F"/><path d="M136.5 232h7M136.5 246.500h7" stroke-width="2.500"/></g></g><g fill="none" stroke="#7D90A8" stroke-width="2"><path class="steam" d="M95 238c-5-5 5-8 0-14"/><path class="steam b" d="M103 238c-5-5 5-8 0-14"/><path class="steam c" d="M111 238c-5-5 5-8 0-14"/></g><path d="M170 272h16v4h-16zM173 276l-2 11M183 276l2 11" fill="#7FB9D6"/><path d="M352 276c-8 8-14 6-16 2 5-4 10-5 16-2z" fill="#2F7D6B"/><circle cx="352" cy="276" r="7" fill="#E58FA6"/><circle cx="352" cy="276" r="2.500" fill="#F2B441"/><path d="M374 270c-8 8-14 6-16 2 5-4 10-5 16-2z" fill="#2F7D6B"/><circle cx="374" cy="270" r="7" fill="#E58FA6"/><circle cx="374" cy="270" r="2.500" fill="#F2B441"/><path d="M389 281c-8 8-14 6-16 2 5-4 10-5 16-2z" fill="#2F7D6B"/><circle cx="389" cy="281" r="7" fill="#E58FA6"/><circle cx="389" cy="281" r="2.500" fill="#F2B441"/><path d="M292 60q6-6 10 0q4-6 10 0M206 52q5-5 8 0q3-5 8 0" fill="none"/></g></svg>
+</div>
+  <div class="title"><h1 id="t"></h1><p id="st"></p></div>
+</header>
+<nav aria-label="主選單">
+  <button data-tab="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>總覽</button>
+  <button data-tab="days"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>每日行程</button>
+  <button data-tab="prep-tab"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>行前清單</button>
+  <button data-tab="stay"><svg class="i" aria-hidden="true"><use href="#i-bed"/></svg>住宿速查</button>
+</nav>
+<main>
+<section id="p-home" aria-label="總覽">
+  <div class="card count" id="count"></div>
+  <div class="sec"><h2>航班</h2></div><div id="flights"></div>
+  <div class="sec"><h2>六天一覽</h2><span class="tag">範例</span></div><ul class="card glance" id="glance" style="padding:4px 16px"></ul>
+  <button class="btn back" data-back><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>返回主選單</button>
+</section>
+<section id="p-days" aria-label="每日行程" hidden>
+  <div class="dates" id="dates" role="group" aria-label="選擇日期"></div>
+  <div class="sticky"><div class="card info" id="info"></div></div>
+  <h2 id="theme"></h2><p class="note" id="dayprog"></p>
+  <div class="seg" id="plan" role="group" aria-label="行程方案"><button data-plan="sunny"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>晴天行程</button><button data-plan="rainy"><svg class="i" aria-hidden="true"><use href="#i-rain"/></svg>雨天替代</button></div>
+  <div id="timeline"></div>
+  <div class="sec"><h2 id="exptitle"></h2></div>
+  <div class="card">
+    <ul class="exp" id="explist"></ul><div class="total" id="exptotal"></div>
+    <form class="form" id="dayform"><label class="f">金額（韓元 ₩）<input type="number" name="amt" inputmode="numeric" min="1" step="any" placeholder="例如 12000"></label><label class="f">類別<select name="cat" id="cats"></select></label><label class="f full">項目<input type="text" name="what" maxlength="40" placeholder="例如 豬肉湯飯"></label><button class="btn pri full">新增花費</button></form>
+    <label class="f" style="margin-top:14px">匯率：₩1,000 等於多少新台幣（預設 22 為範例）<input class="rate" type="number" inputmode="decimal" min="0" step="any"></label>
+  </div>
+  <button class="btn back" data-back><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>返回主選單</button>
+</section>
+<section id="p-prep-tab" aria-label="行前清單" hidden>
+  <div class="sec"><h2>準備進度</h2></div><div class="card" id="prep"></div>
+  <div class="sec"><h2>行前待辦</h2><span class="note" id="c-todo"></span><span id="s-todo"></span></div>
+  <div class="card"><ul class="chk" id="l-todo"></ul><form class="add" data-add="todo"><input type="text" name="t" maxlength="60" aria-label="新增行前待辦" placeholder="新增待辦"><button class="btn pri">新增</button></form></div>
+  <div class="sec"><h2>行李準備</h2><span class="note" id="c-pack"></span><span id="s-pack"></span></div>
+  <div class="card"><ul class="chk" id="l-pack"></ul><form class="add" data-add="pack"><input type="text" name="t" maxlength="60" aria-label="新增行李項目" placeholder="新增行李"><button class="btn pri">新增</button></form></div>
+  <button class="btn back" data-back><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>返回主選單</button>
+</section>
+<section id="p-stay" aria-label="住宿速查" hidden>
+  <div class="sec"><h2>住宿</h2></div><div id="hotels"></div>
+  <p class="note">訂房編號、訂位編號與保險資料只會存在這支裝置，不會上傳。</p>
+  <div class="sec"><h2>緊急聯絡</h2></div><ul class="card tel" id="tel" style="padding:6px 16px"></ul>
+  <div class="sec"><h2>餐廳訂位</h2></div><div class="card" id="res" style="padding-bottom:2px"></div>
+  <div class="sec"><h2>保險資料</h2></div><div class="card" id="ins"></div>
+  <div class="sec"><h2>伴手禮推薦</h2><span class="tag">範例</span></div><div id="souv"></div>
+  <div class="sec"><h2>退稅提醒</h2></div><div class="card"><ul class="dots" id="refund"></ul></div>
+  <div class="sec"><h2>旅程總支出</h2></div>
+  <div class="card" id="totals"></div>
+  <div class="card"><label class="f">總預算（新台幣）<input type="number" id="budget" inputmode="numeric" min="0" step="any" placeholder="例如 40000"></label><label class="f" style="margin-top:12px">匯率：₩1,000 等於多少新台幣（預設 22 為範例）<input class="rate" type="number" inputmode="decimal" min="0" step="any"></label></div>
+  <div class="card"><h3>行前已付費用</h3><ul class="exp" id="prelist"></ul>
+    <form class="form" id="preform"><label class="f">金額<input type="number" name="amt" inputmode="decimal" min="0" step="any" placeholder="例如 9000"></label><label class="f">幣別<select name="cur"><option value="TWD">新台幣</option><option value="KRW">韓元</option></select></label><label class="f">類別<select name="cat" id="cats2"></select></label><label class="f">項目<input type="text" name="what" maxlength="40" placeholder="例如 來回機票"></label><button class="btn pri full">新增費用</button></form></div>
+  <div class="sec"><h2>備份與換機</h2></div>
+  <div class="card"><p>勾選、花費與編號只存在這支裝置。換手機或分享給旅伴時，可匯出備份再匯入。備份檔包含訂房與保險編號，請小心保管。</p><div class="row"><button class="btn" id="export">匯出備份</button><button class="btn" id="import">匯入備份</button></div><input type="file" id="file" accept=".json,application/json" hidden></div>
+  <button class="btn back" data-back><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>返回主選單</button>
+</section>
+</main>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const tag = o => o.sample ? '<span class="tag">範例</span>' : '';
+const num = n => Math.round(n).toLocaleString('en-US');
+const WEEK = '日一二三四五六';
+const md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+const wd = d => WEEK[new Date(d + 'T00:00Z').getUTCDay()];
+const gmap = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(/부산/.test(q) ? q : q + ' 부산');
+const nmap = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+const dur = m => (m >= 60 ? Math.floor(m / 60) + ' 小時' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + m % 60 + ' 分' : '');
+
+/* 測試用：網址加上 ?now=2027-01-20T10:00 可預覽當天畫面（韓國時間） */
+const fake = new URLSearchParams(location.search).get('now');
+const shift = fake && !isNaN(new Date(fake + ':00+09:00')) ? new Date(fake + ':00+09:00') - Date.now() : 0;
+const now = () => Date.now() + shift;
+const seoulDate = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10);
+
+/* ── 儲存（只存在這支裝置） ── */
+const KEY = 'busan-trip-2027';
+const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+function clean(s) {
+  s = isObj(s) ? s : {};
+  const obj = k => isObj(s[k]) ? s[k] : {};
+  const list = k => { const l = isObj(s.lists) && isObj(s.lists[k]) ? s.lists[k] : {};
+    return { added: (Array.isArray(l.added) ? l.added : []).filter(a => Array.isArray(a) && a.length === 2).map(a => a.map(String)), removed: Array.isArray(l.removed) ? l.removed.map(String) : [] }; };
+  return { rate: s.rate > 0 ? +s.rate : TRIP.rate, budget: s.budget > 0 ? +s.budget : 0, done: obj('done'), plan: obj('plan'), check: obj('check'), priv: obj('priv'), wx: obj('wx'),
+    lists: { todo: list('todo'), pack: list('pack') },
+    exp: (Array.isArray(s.exp) ? s.exp : []).filter(e => isObj(e) && e.amt > 0).map(e => ({ id: String(e.id), day: String(e.day), name: String(e.name || ''), cat: String(e.cat || '其他'), cur: e.cur === 'TWD' ? 'TWD' : 'KRW', amt: +e.amt })) };
+}
+let S, canSave = true;
+try { S = clean(JSON.parse(localStorage.getItem(KEY))); } catch { S = clean(null); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { if (canSave) toast('這個瀏覽器無法儲存，關閉後紀錄會消失'); canSave = false; } }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+let toastT;
+function toast(msg, undo) {
+  const t = $('#toast'); clearTimeout(toastT);
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>復原</button>' : ''}`; t.hidden = false;
+  if (undo) $('button', t).onclick = () => { undo(); t.hidden = true; };
+  toastT = setTimeout(() => t.hidden = true, 6000);
+}
+
+/* ── 行程資料 ── */
+const byId = {};
+TRIP.days.forEach(d => [...d.sunny, ...d.rainy].forEach(x => { if (x.id) byId[x.id] = x; }));
+const planOf = d => S.plan[d.date] === 'rainy' ? 'rainy' : 'sunny';
+const itemsOf = (d, p = planOf(d)) => d[p].map(x => x.use ? { ...byId[x.use], ...x } : x);
+const at = (d, x) => +new Date(`${d.date}T${x.time}:00+09:00`);
+const START = +new Date(TRIP.flights[0].dep), END = +new Date(TRIP.flights[TRIP.flights.length - 1].arr);
+let day = Math.max(0, TRIP.days.findIndex(d => d.date === seoulDate(now())));
+let infoOpen = false;
+
+/* ── 天氣 ── */
+const WX = { sun: '晴', cloud: '多雲', rain: '有雨', snow: '有雪' };
+const wmo = c => c <= 1 ? 'sun' : c <= 48 ? 'cloud' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : 'rain';
+const weather = d => isObj(S.wx[d.date]) ? { ...S.wx[d.date], live: true } : d.weather;
+function wear(w) {
+  const a = w.lo <= 2 ? '羽絨外套＋發熱衣，海邊風大請加圍巾、手套。' : w.lo <= 8 ? '厚外套＋針織衫，早晚加圍巾。' : '薄外套＋長袖，早晚溫差記得加衣。';
+  return a + (w.pop >= 50 || w.icon === 'rain' || w.icon === 'snow' ? '請帶傘，穿防滑鞋。' : '');
+}
+async function loadWeather() {
+  const first = TRIP.days[0].date, last = TRIP.days[TRIP.days.length - 1].date;
+  if (shift || now() < Date.parse(first) - 15 * 864e5 || seoulDate(now()) > last) return;
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=35.16&longitude=129.13&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=16');
+    if (!r.ok) return;
+    const j = (await r.json()).daily; let hit = false;
+    j.time.forEach((t, i) => {
+      if (t < first || t > last || j.temperature_2m_max[i] == null || j.temperature_2m_min[i] == null) return;
+      S.wx[t] = { icon: wmo(j.weather_code[i]), hi: Math.round(j.temperature_2m_max[i]), lo: Math.round(j.temperature_2m_min[i]), pop: j.precipitation_probability_max[i] ?? 0, at: Date.now() }; hit = true;
+    });
+    if (hit) { save(); drawInfo(); }
+  } catch { /* 離線時沿用參考值或上次的預報 */ }
+}
+
+/* ── 總覽 ── */
+function drawFlights() {
+  $('#flights').innerHTML = TRIP.flights.map((f, i) => {
+    const m = (new Date(f.arr) - new Date(f.dep)) / 6e4, D = f.dep.slice(0, 10);
+    const side = (p, t) => `<div><div class="code">${esc(p.code)}</div><div class="t">${t.slice(11, 16)}</div><div>${esc(p.name)}</div><div class="note">${esc(p.terminal)}</div></div>`;
+    return `<article class="card pass ${i ? 'in' : ''}"><header>${icon('plane')}<h3 style="color:inherit">${esc(f.dir)}航班</h3>${tag(f)}</header>
+      <div class="body route">${side(f.from, f.dep)}<div class="mid">${icon('plane')}<br>${dur(m)}</div>${side(f.to, f.arr)}</div>
+      <div class="tear"></div>
+      <dl class="body facts"><div><dt>航空公司</dt><dd>${esc(f.airline)}</dd></div><div><dt>航班編號</dt><dd>${esc(f.no)}</dd></div>
+      <div><dt>日期</dt><dd>${D.replace(/-0?/g, '/')}（${wd(D)}）</dd></div><div><dt>飛行時數</dt><dd>${dur(m)}</dd></div></dl></article>`;
+  }).join('') + '<p class="note">起降皆為當地時間。韓國比台灣快 1 小時，飛行時數已扣除時差。</p>';
+}
+function drawGlance() {
+  $('#glance').innerHTML = TRIP.days.map((d, i) => `<li><button data-goday="${i}"><b>${md(d.date)}（${wd(d.date)}）</b><span>${esc(d.theme)}</span>${icon('right')}</button></li>`).join('');
+}
+let countMode = '';
+function tick() {
+  const t = now(), box = $('#count');
+  if (t < START) {
+    const s = Math.floor((START - t) / 1000), v = [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
+    if (countMode !== 'pre') { countMode = 'pre';
+      box.innerHTML = `<h2>距離出發還有</h2><div class="nums" role="timer">${['天', '時', '分', '秒'].map(u => `<div><b></b>${u}</div>`).join('')}</div><p class="note" style="margin-top:8px">以去程起飛時間計算（台灣時間 ${TRIP.flights[0].dep.slice(11, 16)}）</p>`; }
+    $$('b', box).forEach((b, i) => b.textContent = i ? String(v[i]).padStart(2, '0') : v[i]);
+  } else if (t < END) {
+    const i = Math.max(0, TRIP.days.findIndex(d => d.date === seoulDate(t)));
+    let nx = null;
+    for (let k = i; k < TRIP.days.length && !nx; k++) { const x = itemsOf(TRIP.days[k]).find(x => at(TRIP.days[k], x) > t && !S.done[x.id]); if (x) nx = { k, x }; }
+    const back = TRIP.flights[TRIP.flights.length - 1], flying = t >= new Date(back.dep);
+    const key = `in${i}-${flying}-${nx ? nx.k + nx.x.id + nx.x.time : ''}`; if (key === countMode) return; countMode = key;
+    box.innerHTML = `<h2>旅程進行中</h2><p class="day">第 ${i + 1} 天，共 ${TRIP.days.length} 天</p><p>${esc(TRIP.days[i].theme)}</p><div class="nextup"><span class="note">${flying ? '返程飛行中' : '下一個行程'}</span>` +
+      (nx ? `<strong>${nx.k !== i ? md(TRIP.days[nx.k].date) + ' ' : ''}${nx.x.time}　${esc(nx.x.name)}</strong><div class="row"><button class="btn pri" data-goday="${nx.k}">查看行程</button><a class="btn" target="_blank" rel="noopener" href="${gmap(nx.x.map)}">${icon('pin')}地圖</a></div>`
+          : `<strong>${flying ? `預計 ${back.arr.slice(11, 16)} 抵達${esc(back.to.name)}` : `${back.dep.slice(11, 16)}　${esc(back.dir)}航班 ${esc(back.no)}`}</strong>`) + '</div>';
+  } else if (countMode !== 'post') { countMode = 'post';
+    box.innerHTML = '<h2>旅程圓滿結束</h2><p style="margin-top:6px">謝謝釜山的海與熱湯。花費與紀錄都還留在這裡，隨時可以回來翻翻。</p>'; }
+}
+
+/* ── 每日行程 ── */
+function drawDates() {
+  $('#dates').innerHTML = TRIP.days.map((d, i) => `<button data-day="${i}" aria-pressed="${i === day}"><b>${md(d.date)}（${wd(d.date)}）</b>第 ${i + 1} 天</button>`).join('');
+}
+function drawInfo() {
+  const d = TRIP.days[day], w = weather(d), h = TRIP.hotels[d.hotel];
+  $('#info').innerHTML = `<button aria-expanded="${infoOpen}" aria-controls="more"><span class="sr">第 ${day + 1} 天天氣與住宿：</span>${icon(w.icon)}<span>${w.hi}°/${w.lo}°</span>${icon('drop')}<span>${w.pop}%</span><span class="h">${h ? esc(h.name) : '今日返台'}</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></button>
+    <div class="more" id="more" ${infoOpen ? '' : 'hidden'}>
+      <div class="wx">${icon(w.icon)}<div><b>${WX[w.icon]}　${w.hi}° / ${w.lo}°C</b><br>降雨機率 ${w.pop}%</div></div>
+      <p>${wear(w)}</p>
+      <p style="margin:8px 0 14px">${w.live ? `<span class="tag live">預報</span> <span class="note">${new Date(w.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} 更新，資料來源 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>` : '<span class="tag">範例</span> <span class="note">1 月氣候參考值，出發前約兩週會自動換成預報。</span>'}</p>
+      ${h ? `<h4>今晚住宿 ${tag(h)}</h4>${hotelBody(h)}` : '<h4>今晚住宿</h4><p>今天返回台灣，沒有住宿。</p>'}
+    </div>`;
+}
+const maps = q => `<a class="btn" target="_blank" rel="noopener" href="${gmap(q)}">${icon('pin')}Google 地圖</a><a class="btn" target="_blank" rel="noopener" href="${nmap(q)}">Naver Map</a>`;
+const kv = a => `<dl class="kv">${a.filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${r[2] ? r[1] : esc(r[1])}</dd>`).join('')}</dl>`;
+function hotelBody(h) {
+  return `<p><b>${esc(h.name)}</b><br><span class="note" lang="ko">${esc(h.ko)}</span></p>` + kv([['地址', `${esc(h.address)}<br><span lang="ko">${esc(h.addressKo)}</span>`, 1], ['車站', `${h.station}，${h.walk}`]]) + `<div class="row">${maps(h.map)}</div>`;
+}
+const BY = { metro: '地鐵', train: '列車', bus: '公車', taxi: '計程車', walk: '步行' };
+function legHTML(steps) {
+  if (!steps || !steps.length) return '';
+  const sum = steps.reduce((a, s) => a + s.min, 0), allWalk = steps.every(s => s.by === 'walk');
+  const li = steps.map(s => {
+    const w = s.by === 'walk';
+    const t = w ? `<b>步行 ${s.min} 分鐘</b>${s.m ? `・約 ${s.m >= 1000 ? (s.m / 1000).toFixed(1) + ' 公里' : s.m + ' 公尺'}` : ''}${s.note ? `<br>${esc(s.note)}` : ''}`
+      : `<b>${esc(s.line || BY[s.by])}</b>${s.dir ? `・${esc(s.dir)}` : ''}<br>${esc(s.from)} → ${esc(s.to)}・約 ${s.min} 分鐘`;
+    return `<li>${icon(s.by === 'train' ? 'metro' : s.by)}<div>${t}</div></li>`;
+  }).join('');
+  return `<div class="leg">${steps.length > 1 ? `<p class="sum">${allWalk ? '步行' : '交通'}合計約 ${sum} 分鐘</p>` : ''}<ul>${li}</ul></div>`;
+}
+const KIND = { sight: ['camera', '景點'], food: ['bowl', '美食'], shop: ['bag', '購物'], hotel: ['bed', '飯店'], airport: ['plane', '機場'] };
+function spotHTML(x) {
+  const [ic, label] = KIND[x.type], done = !!S.done[x.id];
+  const f = x.type === 'sight' ? [['預計停留', dur(x.stay)]]
+    : x.type === 'food' ? [['料理類型', x.cuisine], ['招牌菜色', x.dish], ['預算', x.budget], ['訂位建議', x.booking]]
+    : x.type === 'shop' ? [['推薦商品', x.buy], ['退稅資訊', x.refund], ['營業時間', x.hours]] : [];
+  return `<article class="card spot ${x.type} ${done ? 'done' : ''}"><div class="top"><span class="time">${x.time}</span>${icon(ic)}<span>${label}</span>${x.must ? '<span class="tag must">必去</span>' : ''}${tag(x)}</div>
+    <h3>${esc(x.name)}</h3><p class="ko" lang="ko">${esc(x.ko)}</p>${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}${f.length ? kv(f) : ''}
+    <div class="row"><button class="btn" data-done="${x.id}" aria-pressed="${done}" aria-label="${esc(x.name)}：${done ? '已完成' : '標記完成'}">${icon('check')}<span>${done ? '已完成' : '標記完成'}</span></button>${maps(x.map).replace('Google 地圖', '地圖').replace('Naver Map', 'Naver')}</div></article>`;
+}
+function drawProgress() {
+  const l = itemsOf(TRIP.days[day]); $('#dayprog').textContent = `已完成 ${l.filter(x => S.done[x.id]).length}／${l.length}`;
+}
+function drawDay(anim = true) {
+  const d = TRIP.days[day], p = planOf(d);
+  drawDates(); drawInfo();
+  $('#theme').textContent = `第 ${day + 1} 天　${d.theme}`;
+  $$('#plan button').forEach(b => b.setAttribute('aria-pressed', b.dataset.plan === p));
+  const l = itemsOf(d), tl = $('#timeline');
+  tl.innerHTML = l.map((x, i) => `<div style="--n:${i}">${spotHTML(x)}${i < l.length - 1 ? legHTML(x.next) : ''}</div>`).join('');
+  tl.classList.remove('anim'); if (anim) { void tl.offsetWidth; tl.classList.add('anim'); }
+  drawProgress(); drawDayExp();
+}
+
+/* ── 花費 ── */
+const CATS = ['餐飲', '交通', '購物', '門票', '住宿', '機票', '其他'];
+const krw = e => e.cur === 'TWD' ? e.amt / S.rate * 1000 : e.amt;
+const twd = e => e.cur === 'TWD' ? e.amt : e.amt * S.rate / 1000;
+const sum = (a, f) => a.reduce((t, e) => t + f(e), 0);
+const opts = $('#cats').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+$('#cats2').innerHTML = opts; $('#cats2').value = '機票';
+const expList = l => l.map(e => `<li><span>${esc(e.name || e.cat)}<small>${esc(e.cat)}</small></span><span class="amt">${e.cur === 'TWD' ? `NT$${num(e.amt)}` : `₩${num(e.amt)}<small>約 NT$${num(twd(e))}</small>`}</span><button class="x" data-delexp="${esc(e.id)}" aria-label="刪除 ${esc(e.name || e.cat)}">${icon('trash')}</button></li>`).join('');
+function drawDayExp() {
+  const l = S.exp.filter(e => e.day === TRIP.days[day].date);
+  $('#exptitle').textContent = `${md(TRIP.days[day].date)} 花費紀錄`;
+  $('#explist').innerHTML = l.length ? expList(l) : '<li class="note">這天還沒有紀錄。</li>';
+  $('#exptotal').innerHTML = `<span>當日合計</span><b>₩${num(sum(l, krw))}<br>約 NT$${num(sum(l, twd))}</b>`;
+}
+function drawTotals() {
+  const pre = S.exp.filter(e => e.day === 'pre'), all = S.exp;
+  $('#prelist').innerHTML = pre.length ? expList(pre) : '<li class="note">可記錄機票、訂房等出發前已付的費用。</li>';
+  const rows = [['行前已付', pre], ...TRIP.days.map((d, i) => [`${md(d.date)} 第 ${i + 1} 天`, all.filter(e => e.day === d.date)])];
+  const cats = CATS.map(c => [c, all.filter(e => e.cat === c)]).filter(r => r[1].length);
+  const table = r => `<dl class="stat">${r.map(([n, l]) => `<dt>${n}</dt><dd>NT$${num(sum(l, twd))}</dd>`).join('')}</dl>`;
+  const t = sum(all, twd), left = S.budget - t;
+  $('#totals').innerHTML = `<div class="total" style="padding-top:0"><span>總支出</span><b>NT$${num(t)}<br>約 ₩${num(sum(all, krw))}</b></div>
+    ${S.budget ? `<div class="bar"><i style="width:${Math.min(100, t / S.budget * 100)}%;${left < 0 ? 'background:var(--red)' : ''}"></i></div><p style="margin-top:6px">${left >= 0 ? `預算還剩 NT$${num(left)}` : `已超出預算 NT$${num(-left)}`}</p>` : ''}
+    <h4 style="margin:16px 0 6px">依日期</h4>${table(rows)}${cats.length ? `<h4 style="margin:16px 0 6px">依類別</h4>${table(cats)}` : ''}`;
+}
+function drawMoney() { drawDayExp(); drawTotals(); }
+
+/* ── 準備清單 ── */
+const listItems = k => [...TRIP.lists[k].items, ...S.lists[k].added].filter(i => !S.lists[k].removed.includes(i[0]));
+function drawLists() {
+  let n = 0, c = 0;
+  for (const k of ['todo', 'pack']) {
+    const l = listItems(k), dn = l.filter(i => S.check[i[0]]).length; n += l.length; c += dn;
+    $(`#c-${k}`).textContent = `${dn}／${l.length}`;
+    $(`#l-${k}`).innerHTML = l.map(([id, t]) => `<li><label><input type="checkbox" data-chk="${esc(id)}" ${S.check[id] ? 'checked' : ''}><span>${esc(t)}</span></label><button class="x" data-dellist="${k}" data-id="${esc(id)}" aria-label="移除 ${esc(t)}">${icon('trash')}</button></li>`).join('') || '<li class="note">清單是空的，在下方新增項目。</li>';
+  }
+  const pc = n ? Math.round(c / n * 100) : 0;
+  $('#prep').innerHTML = `<div class="total" style="padding-top:0"><span>已完成 ${c}／${n} 項</span><b>${pc}%</b></div><div class="bar" role="progressbar" aria-label="整體準備進度" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div>`;
+}
+
+/* ── 住宿速查 ── */
+const priv = (k, label, ph) => `<label class="f">${label}<input type="text" data-priv="${k}" value="${esc(S.priv[k])}" placeholder="${ph}" autocomplete="off"></label>`;
+function drawStay() {
+  $('#hotels').innerHTML = Object.entries(TRIP.hotels).map(([k, h]) => `<article class="card"><div class="top row" style="margin:0 0 6px"><span>${esc(h.nights)}</span>${tag(h)}</div><h3>${esc(h.name)}</h3><p class="note" lang="ko">${esc(h.ko)}</p>
+    ${kv([['地址', `${esc(h.address)}<br><span lang="ko">${esc(h.addressKo)}</span>`, 1], ['車站', h.station], ['步行', h.walk.replace('步行', '')], ['入住', h.checkin], ['退房', h.checkout], ['電話', `<a href="tel:${h.tel}">${h.tel}</a>`, 1]])}
+    <div style="margin-top:12px">${priv('h-' + k, '訂房編號', '例如 ABC123456')}</div><div class="row">${maps(h.map)}</div></article>`).join('');
+  $('#res').innerHTML = TRIP.reservations.map(r => `<div style="margin-bottom:14px"><p><b>${esc(r.name)}</b> ${tag(r)}<br><span class="note">${esc(r.when)}</span></p>${priv('r-' + r.id, '訂位編號', '例如 R-0121')}</div>`).join('');
+  $('#ins').innerHTML = `<div class="form" style="margin:0"><div class="full">${priv('ins-co', '保險公司', '例如 ○○產險')}</div><div class="full">${priv('ins-no', '保單號碼', '例如 TR-000000')}</div><div class="full">${priv('ins-tel', '海外急難救助電話', '例如 +886-2-0000-0000')}</div></div>`;
+}
+$('#souv').innerHTML = TRIP.souvenirs.map(s => `<article class="card spot shop" style="margin-bottom:12px"><h3>${esc(s.area)}</h3>${kv([['推薦', s.items], ['去哪買', s.where]])}</article>`).join('');
+$('#refund').innerHTML = TRIP.refund.map(r => `<li>${esc(r)}</li>`).join('');
+$('#tel').innerHTML = TRIP.contacts.map(c => `<li><div><strong>${esc(c.name)}</strong><br><span class="note">${esc(c.note)}</span></div><a class="btn" href="tel:${c.no}" aria-label="撥打${esc(c.name)} ${c.no}">${icon('phone')}${c.no}</a></li>`).join('');
+
+/* ── 分頁 ── */
+const TABS = ['home', 'days', 'prep-tab', 'stay'];
+function show(t, scroll) {
+  if (!TABS.includes(t)) t = 'home';
+  $$('main section').forEach(s => s.hidden = s.id !== 'p-' + t);
+  $$('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  try { history.replaceState(null, '', location.pathname + location.search + '#' + t); } catch {}
+  if (t === 'stay') drawTotals();
+  if (scroll) $('nav').scrollIntoView();
+}
+
+/* ── 操作 ── */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+  if (D.tab) show(D.tab, true);
+  else if (D.back != null) { $('nav').scrollIntoView(); $('nav [aria-current]').focus({ preventScroll: true }); }
+  else if (D.goday) { day = +D.goday; drawDay(); show('days', true); }
+  else if (D.day) { day = +D.day; drawDay(); $(`#dates [data-day="${day}"]`).focus({ preventScroll: true }); }
+  else if (D.plan) { S.plan[TRIP.days[day].date] = D.plan; save(); drawDay(); tick(); }
+  else if (b.closest('#info')) { infoOpen = !infoOpen; b.setAttribute('aria-expanded', infoOpen); $('#more').hidden = !infoOpen; }
+  else if (D.done) {
+    const on = !S.done[D.done]; if (on) S.done[D.done] = 1; else delete S.done[D.done]; save();
+    b.setAttribute('aria-pressed', on); $('span', b).textContent = on ? '已完成' : '標記完成'; b.setAttribute('aria-label', `${byId[D.done].name}：${on ? '已完成' : '標記完成'}`);
+    b.closest('.spot').classList.toggle('done', on); drawProgress(); tick();
+  }
+  else if (D.delexp) { const i = S.exp.findIndex(x => x.id === D.delexp), x = S.exp[i]; if (i < 0) return; S.exp.splice(i, 1); save(); drawMoney(); toast('已刪除這筆花費', () => { S.exp.splice(i, 0, x); save(); drawMoney(); }); }
+  else if (D.dellist) { const r = S.lists[D.dellist].removed; r.push(D.id); save(); drawLists(); toast('已移除項目', () => { const i = r.indexOf(D.id); if (i >= 0) r.splice(i, 1); save(); drawLists(); }); }
+  else if (b.id === 'export') {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: KEY, data: S }, null, 1)], { type: 'application/json' }));
+    a.download = '釜山旅行備份.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+  }
+  else if (b.id === 'import') $('#file').click();
+});
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); if (j.app !== KEY || !isObj(j.data)) throw 0;
+    const old = S; S = clean(j.data); save(); drawAll(); toast('已匯入備份', () => { S = old; save(); drawAll(); });
+  } catch { toast('無法匯入，請選擇由本網站匯出的備份檔'); }
+};
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.chk) { if (t.checked) S.check[t.dataset.chk] = 1; else delete S.check[t.dataset.chk]; save();
+    const id = t.dataset.chk; drawLists(); $$('[data-chk]').find(x => x.dataset.chk === id)?.focus({ preventScroll: true }); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.priv) { S.priv[t.dataset.priv] = t.value; save(); }
+  if (t.classList.contains('rate') && t.value > 0) { S.rate = +t.value; save(); $$('.rate').forEach(r => { if (r !== t) r.value = S.rate; }); drawMoney(); }
+  if (t.id === 'budget') { S.budget = t.value > 0 ? +t.value : 0; save(); drawTotals(); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target, k = f.dataset.add;
+  if (k) { const v = f.t.value.trim(); if (!v) return; S.lists[k].added.push([uid(), v]); f.t.value = ''; save(); drawLists(); return; }
+  const amt = +f.amt.value; if (!(amt > 0)) { toast('請輸入大於 0 的金額'); return; }
+  S.exp.push({ id: uid(), day: f.id === 'preform' ? 'pre' : TRIP.days[day].date, name: f.what.value.trim(), cat: f.cat.value, cur: f.cur ? f.cur.value : 'KRW', amt });
+  f.amt.value = f.what.value = ''; save(); drawMoney();
+});
+
+function drawAll() { $$('.rate').forEach(r => r.value = S.rate); $('#budget').value = S.budget || ''; countMode = ''; tick(); drawDay(false); drawLists(); drawStay(); drawTotals(); }
+$('#t').textContent = TRIP.title; $('#st').textContent = TRIP.subtitle;
+$('#s-todo').innerHTML = tag(TRIP.lists.todo); $('#s-pack').innerHTML = tag(TRIP.lists.pack);
+drawFlights(); drawGlance(); drawAll();
+show(location.hash.slice(1) || 'home');
+setInterval(tick, 1000); loadWeather();
+</script>
+</body>
+</html>
